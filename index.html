@@ -9743,16 +9743,29 @@ Present yourself simply as the app's AI assistant. The people asking are the own
 @keyframes rspin{to{transform:rotate(360deg)}}
 #real .seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;border:1px solid var(--line)}
 #real .err{color:#b3261e}
+#rFree .stage img{max-height:46vh}
 #real a.btn{color:inherit}
 </style>`);
   const bShot = $('bShot');
-  bShot.insertAdjacentHTML('beforebegin', `<button class="btn" id="bReal" title="Send this exact view to Nano Banana and get a photoreal picture of it">✨ Make it real</button>`);
+  bShot.insertAdjacentHTML('beforebegin', `<button class="btn" id="bReal" title="Get a photoreal picture of this exact view from Nano Banana (free through Gemini)">✨ Make it real</button>`);
   document.body.insertAdjacentHTML('beforeend', `<div id="real" role="dialog" aria-modal="true" aria-labelledby="realH"><div class="box">
   <h2 id="realH">✨ Make it real</h2>
+  <div id="rFree" hidden>
+    <p><b>Free</b> — Gemini (Nano Banana) में बिना किसी charge के। यह view और पूरी instructions तैयार हैं:</p>
+    <div class="stage"><img id="rFreeImg" alt="The current view, ready for Gemini"></div>
+    <div class="row">
+      <button class="btn primary" id="rGo">Open in Gemini — free</button>
+      <button class="btn" id="rStudio">Open in AI Studio — free</button>
+      <button class="btn" id="rFreeX">Close</button>
+    </div>
+    <p class="mute" style="margin-top:10px">बटन दबाते ही: photo ${MODE === 'android' ? 'phone की Pictures › Residence 3D में save' : 'Downloads में save'} होगी + instructions copy होंगी + Gemini खुलेगा।<br>
+    Gemini में: <b>+</b> दबाकर यह photo लगाएँ → message box में <b>paste</b> करें → भेजें। (Google account से login होना चाहिए; Gemini में रोज़ की free limit होती है।)</p>
+    <div class="row"><button class="btn" id="rCopy">Copy instructions again</button><button class="btn" id="rSaveV">Save picture again</button><button class="btn" id="rDirect" style="margin-left:auto">Direct mode (Google billing) →</button></div>
+  </div>
   <div id="rKey" hidden>
     <p>यह बटन आपका यही view Google के Nano Banana AI को भेजता है और उसी जगह की असली-जैसी photo बनाकर दिखाता है।</p>
-    <p class="mute">एक बार Google AI key डालनी होगी: <b>aistudio.google.com</b> खोलें → <b>Get API key</b> → key copy करके यहाँ डालें। Key सिर्फ़ इसी ${MODE === 'android' ? 'फ़ोन' : 'computer/browser'} में रहती है। हर photo पर Google का थोड़ा charge लगता है (Fast ≈ ₹3, Pro ≈ ₹11).</p>
-    <form id="rKeyF" class="row" autocomplete="off"><input type="password" id="rKeyIn" placeholder="Google AI key (AIza…)" aria-label="Google AI key"><button class="btn primary" type="submit">Save key</button><button class="btn" type="button" id="rKeyX">Close</button></form>
+    <p class="mute">एक बार Google AI key डालनी होगी: <b>aistudio.google.com</b> खोलें → <b>Get API key</b> → key copy करके यहाँ डालें। Key सिर्फ़ इसी ${MODE === 'android' ? 'फ़ोन' : 'computer/browser'} में रहती है। <b>Direct mode में Google charge करता है</b> (Fast ≈ ₹3, Pro ≈ ₹11 प्रति photo) और यह तभी चलता है जब आपने Google AI Studio में billing चालू की हो। Billing चालू न हो तो कोई charge नहीं लग सकता — बस photo नहीं बनेगी। Free के लिए ऊपर वाला Gemini तरीका इस्तेमाल करें।</p>
+    <form id="rKeyF" class="row" autocomplete="off"><input type="password" id="rKeyIn" placeholder="Google AI key (AIza…)" aria-label="Google AI key"><button class="btn primary" type="submit">Save key</button><button class="btn" type="button" id="rKeyX">Close</button><button class="btn" type="button" id="rBackFree">← Free mode</button></form>
     <p id="rKeyMsg" class="mute" style="margin-top:8px"></p>
   </div>
   <div id="rRun" hidden style="text-align:center">
@@ -9768,18 +9781,19 @@ Present yourself simply as the app's AI assistant. The people asking are the own
       <button class="btn primary" id="rAgain">Make another</button>
       <a class="btn" id="rSave" style="display:inline-flex;align-items:center;text-decoration:none">Save photo</a>
       <button class="btn" id="rClose">Close</button>
-      <button class="btn" id="rForget" style="margin-left:auto">Google key हटाएँ</button>
+      <button class="btn" id="rToFree">Free mode (Gemini)</button><button class="btn" id="rForget" style="margin-left:auto">Google key हटाएँ</button>
     </div>
   </div>
 </div></div>`);
-  const show = which => { ['rKey', 'rRun', 'rRes'].forEach(id => { $(id).hidden = id !== which; }); $('real').classList.add('on'); open = true; };
+  const show = which => { ['rFree', 'rKey', 'rRun', 'rRes'].forEach(id => { $(id).hidden = id !== which; }); $('real').classList.add('on'); open = true; };
   const close = () => { job++; $('real').classList.remove('on'); open = false; };
   const setQ = q => { qual = q; store.set('q', q); document.querySelectorAll('#real [data-rq]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rq === q))); };
   setQ(qual);
   document.querySelectorAll('#real [data-rq]').forEach(b => b.onclick = () => { if (qual !== b.dataset.rq) { setQ(b.dataset.rq); run(); } });
   $('real').onclick = e => { if (e.target.id === 'real') close(); };
-  $('rKeyX').onclick = close; $('rClose').onclick = close; $('rStop').onclick = close;
+  $('rKeyX').onclick = close; $('rClose').onclick = close; $('rStop').onclick = close; $('rFreeX').onclick = close;
   $('rAgain').onclick = () => run();
+  $('rToFree').onclick = () => { store.set('mode', 'free'); $('rFreeImg').src = before || ''; before ? show('rFree') : null; };
   addEventListener('keydown', e => { if (open && e.key === 'Escape') close(); });
   const prevBack = window.__appBack;
   window.__appBack = () => { if (open) { close(); return true; } return prevBack ? prevBack() : false; };
@@ -9929,9 +9943,37 @@ Return one image only.`;
       show('rRes');
     } finally { clearInterval(timer); }
   }
-  // a new view every time the panel is opened from the toolbar; "Make another" and Fast/Pro reuse the same view
-  $('bReal').onclick = () => { $('real').dataset.fresh = '0'; after = null; run(); };
-  window.__real = { run: () => $('bReal').click(), prompt, where, state: () => ({ open, qual, hasKey: hasKey(), before: !!before, after: !!after, cap: $('rCap').textContent }) };
+  // ---- free mode: clean picture + instructions, then the person's own Gemini / AI Studio (free daily use)
+  const fname = () => { where(); return `Residence view ${(where.short || 'view').replace(/[^\w\u0900-\u097F ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50)} ${Date.now() % 100000}.jpg`; };
+  function copyPrompt() {
+    const t = prompt();
+    if (MODE === 'android' && A.copyText) { A.copyText(t); return; }
+    try { navigator.clipboard.writeText(t); } catch (e) { }
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { } ta.remove();
+  }
+  function savePic() {
+    if (!before) return;
+    const n = fname();
+    if (MODE === 'android') { try { A.saveImage(before, n); } catch (e) { } return; }
+    const a = document.createElement('a'); a.href = before; a.download = n; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function openAI(url) { if (MODE === 'android' && A.openUrl) A.openUrl(url); else window.open(url, '_blank', 'noopener'); }
+  async function freeMode() {
+    const my = ++job;
+    show('rRun'); $('rRunTxt').textContent = 'Preparing this view…';
+    try { const c = await capture(); if (job !== my) return; before = c.url; $('real').dataset.ratio = c.ratio; $('real').dataset.fresh = '1'; }
+    catch (e) { if (job !== my) return; $('rCap').textContent = 'Could not capture the view: ' + e.message; show('rRes'); return; }
+    $('rFreeImg').src = before; show('rFree');
+  }
+  $('rGo').onclick = () => { copyPrompt(); savePic(); openAI('https://gemini.google.com/app'); };
+  $('rStudio').onclick = () => { copyPrompt(); savePic(); openAI('https://aistudio.google.com/prompts/new_chat'); };
+  $('rCopy').onclick = copyPrompt; $('rSaveV').onclick = savePic;
+  $('rDirect').onclick = () => { store.set('mode', 'direct'); after = null; run(); };
+  $('rBackFree').onclick = () => { store.set('mode', 'free'); freeMode(); };
+  // Free (Gemini) is the default; Direct mode only once chosen and a key is saved
+  $('bReal').onclick = () => { $('real').dataset.fresh = '0'; after = null; if (store.get('mode') === 'direct' && hasKey()) run(); else freeMode(); };
+  window.__real = { free: freeMode, run: () => $('bReal').click(), prompt, where, state: () => ({ open, qual, hasKey: hasKey(), before: !!before, after: !!after, cap: $('rCap').textContent }) };
 })();
 
 </script>
